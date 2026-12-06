@@ -1,0 +1,12 @@
+bin/
+obj/
+*.lic
+*.spfx
+*.dll
+*.exe
+*.pdb
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
