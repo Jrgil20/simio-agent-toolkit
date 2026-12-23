@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Stub de SimioAPI SOLO para compilar y probar el toolkit sin tener Simio instalado.
+    El ensamblado resultante se llama SimioAPI.dll para satisfacer las referencias de
+    SimioMcp/SimioProbe, pero NO es el SimioAPI real ni debe distribuirse.
+    La salida va a tests\stubs\bin\<Configuration>\.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SimioAPI</AssemblyName>
+    <RootNamespace>SimioAPI</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <OutDir>$(MSBuildThisFileDirectory)..\bin\$(Configuration)\</OutDir>
+  </PropertyGroup>
+</Project>
