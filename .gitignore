@@ -10,3 +10,9 @@ obj/
 *.user
 *.suo
 *.log
+
+# Demo, tests y artefactos locales
+demo/.work/
+artifacts/
+__pycache__/
+*.pyc
