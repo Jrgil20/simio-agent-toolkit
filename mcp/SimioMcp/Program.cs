@@ -19,7 +19,8 @@ namespace SimioMcp
                 AutoFlush = true
             };
             Console.SetOut(Console.Error);
-            Console.InputEncoding = Encoding.UTF8;
+            // UTF-8 explícito aunque stdin venga redirigido (MCP stdio no depende de la code page de Windows).
+            var rpcIn = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
 
             var simioDir = Environment.GetEnvironmentVariable("SIMIO_DIR");
             if (string.IsNullOrWhiteSpace(simioDir))
@@ -33,7 +34,7 @@ namespace SimioMcp
             };
 
             string line;
-            while ((line = Console.ReadLine()) != null)
+            while ((line = rpcIn.ReadLine()) != null)
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 HandleLine(line);
@@ -51,6 +52,12 @@ namespace SimioMcp
                 doc = JsonDocument.Parse(line);
                 var root = doc.RootElement;
 
+                if (root.ValueKind != JsonValueKind.Object)
+                {
+                    WriteErrorRaw(null, -32600, "Invalid Request: se esperaba un objeto JSON");
+                    return;
+                }
+
                 if (root.TryGetProperty("id", out var idProp))
                     idEl = idProp.Clone();
 
@@ -58,6 +65,13 @@ namespace SimioMcp
                 {
                     if (idEl.HasValue)
                         WriteError(idEl.Value, -32600, "Invalid Request: missing method");
+                    return;
+                }
+
+                if (methodProp.ValueKind != JsonValueKind.String)
+                {
+                    if (idEl.HasValue)
+                        WriteError(idEl.Value, -32600, "Invalid Request: method debe ser string");
                     return;
                 }
 
@@ -113,7 +127,8 @@ namespace SimioMcp
             }
             catch (JsonException jex)
             {
-                if (idEl.HasValue) WriteError(idEl.Value, -32700, "Parse error: " + jex.Message);
+                // JSON-RPC 2.0: error de parseo responde con id null.
+                WriteErrorRaw(null, -32700, "Parse error: " + jex.Message);
             }
             catch (Exception ex)
             {
@@ -343,9 +358,13 @@ namespace SimioMcp
             _rpcOut.WriteLine(payload);
         }
 
-        static void WriteError(JsonElement id, int code, string message)
+        static void WriteError(JsonElement id, int code, string message) => WriteErrorRaw(id, code, message);
+
+        static void WriteErrorRaw(JsonElement? id, int code, string message)
         {
-            var payload = JsonSerializer.Serialize(new { jsonrpc = "2.0", id, error = new { code, message } });
+            var payload = id.HasValue
+                ? JsonSerializer.Serialize(new { jsonrpc = "2.0", id = id.Value, error = new { code, message } })
+                : JsonSerializer.Serialize(new { jsonrpc = "2.0", id = (object)null, error = new { code, message } });
             _rpcOut.WriteLine(payload);
         }
     }

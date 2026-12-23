@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SimioMcp.Tests</AssemblyName>
+    <RootNamespace>SimioMcp.Tests</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Se compila el mismo SimioEngine.cs de producción contra el stub, sin tocar su código. -->
+    <Compile Include="..\..\mcp\SimioMcp\SimioEngine.cs" Link="Linked\SimioEngine.cs" />
+    <ProjectReference Include="..\stubs\SimioAPI.Stub\SimioAPI.Stub.csproj" />
+  </ItemGroup>
+</Project>

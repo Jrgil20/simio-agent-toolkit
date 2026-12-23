@@ -1,0 +1,56 @@
+# SimioProbe.exe: inspeccion del modelo por CLI, sin abrir la GUI
+$ SimioProbe.exe --detail linea.spfx
+OK   linea.spfx                         errores=0  [Source=1, Server=2, Conveyor=1, Sink=1]
+  Modelos: Model
+  RunSetup: StartingTime=2026-01-01 08:00:00, EndingTime=2026-01-01 16:00:00
+  Objetos fijos (4):
+    * Source1 [Source] -> EntityType=DefaultEntity; ArrivalMode=InterarrivalTime; InterarrivalTime=6; EntitiesPerArrival=1
+    * Server1 [Server] -> ProcessingTime=4.5; InitialCapacity=1; CapacityType=Fixed
+    * Server2 [Server] -> ProcessingTime=3.2; InitialCapacity=1; CapacityType=Fixed
+    * Sink1 [Sink]
+  Links (5):
+    ~ Path1 [Path] -> Output@Source1 -> Input@Server1; DrawnToScale=True; LogicalLength=12
+    ...
+  Tablas (2):
+    [Tabla: TABLA1] Filas=2 Columnas: PRENDA(TableColumn), PROPORCION(TableColumn)
+    ...
+  Experimentos (1):
+    [Experimento: Baseline] Escenarios=2, Responses=2
+      Response 'Throughput': Source1.Output.NumberCreated
+    ...
+1 modelos revisados; TODOS CARGAN SIN ERRORES
+::page
+# SimioMcp.exe: servidor MCP por stdio (JSON-RPC 2.0)
+→ {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"demo","version":"1.0"}}}
+← protocolVersion=2024-11-05 · serverInfo=simio-mcp 1.0.0 · capabilities.tools
+→ {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+← 5 tools: simio_list_models, simio_validate, simio_inspect, simio_set_properties, simio_run_experiment
+→ {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"simio_validate","arguments":{"path":"linea.spfx"}}}
+← OK   linea.spfx | errores=0 | warnings=0 | [Source=1, Server=2, Conveyor=1, Sink=1]
+  Resumen: 1 modelos revisados, 0 con problemas.
+::page
+# Editar propiedades y guardar en otro .spfx sin tocar el original
+→ {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"simio_set_properties","arguments":{"modelPath":"linea.spfx","outputPath":"linea-ajustado.spfx","runHours":6,"changes":[{"objectName":"Server1","propertyName":"ProcessingTime","value":"3.5"},{"objectName":"Server2","propertyName":"InitialCapacity","value":"2"}]}}}
+← Guardado: linea-ajustado.spfx
+  Cambios aplicados (3):
+    - Server1.ProcessingTime = 3.5
+    - Server2.InitialCapacity = 2
+    - RunSetup.EndingTime = 2026-01-01 14:00:00 (6 h)
+  Errores actuales del modelo: 0
+::page
+# Ejecutar experimento (N replicas), filtrar salida y exportar CSV
+→ {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"simio_run_experiment","arguments":{"modelPath":"linea-ajustado.spfx","experimentName":"Baseline","replications":10,"csvOutputPath":"resultados.csv","filterObject":"Server1","filterDataItem":"Utilization"}}}
+← Experimento: Baseline | Réplicas: 20/20
+  Ventana: 2026-01-01 08:00:00 -> 2026-01-01 14:00:00
+  Estadísticas totales: 12 | Mostradas (filtradas): 2 de 2
+  CSV exportado: resultados.csv
+  [Scenario1] Server1.ScheduledUtilization (Output / Percent): avg=56.875, min=53.675, max=59.275, hw=1.1
+  [Scenario2] Server1.ScheduledUtilization (Output / Percent): avg=58.333, min=55.133, max=60.733, hw=1.1
+# resultados.csv (extracto real: ScheduledUtilization)
+Scenario;ObjectType;ObjectName;DataItem;DataSource;StatisticCategory;StatisticType;Average;Minimum;Maximum;StandardDeviation;HalfWidth
+Scenario1;Server;Server1;ScheduledUtilization;Output;Resource;Percent;56.875;53.675;59.275;1.9;1.1
+Scenario1;Server;Server2;ScheduledUtilization;Output;Resource;Percent;26;22.8;28.4;1.9;1.1
+Scenario2;Server;Server1;ScheduledUtilization;Output;Resource;Percent;58.333;55.133;60.733;1.9;1.1
+Scenario2;Server;Server2;ScheduledUtilization;Output;Resource;Percent;26.667;23.467;29.067;1.9;1.1
+# Demo con SimioAPI stub (sin Simio instalado): mismos binarios y protocolo,
+# con un motor sintetico. Pruebas/CI y limites reales: docs/TESTING.md

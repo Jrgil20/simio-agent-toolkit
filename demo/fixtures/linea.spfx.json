@@ -1,0 +1,129 @@
+{
+  "warnings": [],
+  "models": [
+    {
+      "name": "Model",
+      "loadWarnings": [],
+      "runSetup": {
+        "startingTime": "2026-01-01T08:00:00",
+        "endingTime": "2026-01-01T16:00:00"
+      },
+      "errors": [],
+      "objects": [
+        {
+          "name": "Source1",
+          "type": "Source",
+          "properties": {
+            "EntityType": "DefaultEntity",
+            "ArrivalMode": "InterarrivalTime",
+            "InterarrivalTime": "6",
+            "EntitiesPerArrival": "1"
+          }
+        },
+        {
+          "name": "Server1",
+          "type": "Server",
+          "properties": {
+            "ProcessingTime": "4.5",
+            "InitialCapacity": "1",
+            "CapacityType": "Fixed"
+          }
+        },
+        {
+          "name": "Conveyor1",
+          "type": "Conveyor",
+          "properties": {
+            "LogicalLength": "18",
+            "DrawnToScale": "True"
+          }
+        },
+        {
+          "name": "Server2",
+          "type": "Server",
+          "properties": {
+            "ProcessingTime": "3.2",
+            "InitialCapacity": "1",
+            "CapacityType": "Fixed"
+          }
+        },
+        {
+          "name": "Sink1",
+          "type": "Sink",
+          "properties": {}
+        },
+        {
+          "name": "Path1",
+          "type": "Path",
+          "properties": {
+            "LogicalLength": "12",
+            "DrawnToScale": "True"
+          },
+          "endpoints": ["Output@Source1", "Input@Server1"]
+        },
+        {
+          "name": "Connector1",
+          "type": "Connector",
+          "properties": {},
+          "endpoints": ["Output@Server1", "Input@Conveyor1"]
+        },
+        {
+          "name": "Connector2",
+          "type": "Connector",
+          "properties": {},
+          "endpoints": ["Output@Conveyor1", "Input@Server2"]
+        },
+        {
+          "name": "Path2",
+          "type": "Path",
+          "properties": {
+            "LogicalLength": "9",
+            "DrawnToScale": "True"
+          },
+          "endpoints": ["Output@Server2", "Input@Sink1"]
+        }
+      ],
+      "tables": [
+        {
+          "name": "TABLA1",
+          "columns": [
+            { "name": "PRENDA" },
+            { "name": "PROPORCION" }
+          ],
+          "rows": [
+            { "PRENDA": "Camisa", "PROPORCION": "0.6" },
+            { "PRENDA": "Pantalon", "PROPORCION": "0.4" }
+          ]
+        },
+        {
+          "name": "SECUENCIAS",
+          "columns": [
+            { "name": "SECUENCIA_PRENDA" },
+            { "name": "PRENDA" },
+            { "name": "TIEMPOSERVICIO" }
+          ],
+          "rows": [
+            { "SECUENCIA_PRENDA": "1", "PRENDA": "Camisa", "TIEMPOSERVICIO": "4.5" },
+            { "SECUENCIA_PRENDA": "2", "PRENDA": "Pantalon", "TIEMPOSERVICIO": "3.2" }
+          ]
+        }
+      ],
+      "experiments": [
+        {
+          "name": "Baseline",
+          "defaultReplicationsRequired": 10,
+          "scenarios": [
+            { "name": "Scenario1", "replicationsRequired": 10 },
+            { "name": "Scenario2", "replicationsRequired": 10 }
+          ],
+          "responses": [
+            { "name": "Throughput", "expression": "Source1.Output.NumberCreated" },
+            { "name": "TiempoEnSistema", "expression": "Server2.TimeInSystem.Average" }
+          ],
+          "controls": [
+            { "name": "TiempoServicio", "value": "4.5" }
+          ]
+        }
+      ]
+    }
+  ]
+}
