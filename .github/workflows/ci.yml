@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stub-tests:
+    name: Compilar contra stub + pruebas + demo smoke
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar stub + herramientas y ejecutar las 33 pruebas
+        shell: pwsh
+        run: ./scripts/test.ps1 -Configuration Release
+
+      - name: Demo smoke contra el stub (sin Simio)
+        shell: pwsh
+        run: |
+          python demo/run_demo.py --configuration Release --output artifacts/demo/transcript.txt
+          python demo/render_gif.py --transcript artifacts/demo/transcript.txt --out artifacts/demo/demo.gif --poster artifacts/demo/demo-poster.png
+
+      - name: Publicar artefactos de la demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-stub
+          path: artifacts/demo/
+          if-no-files-found: error
